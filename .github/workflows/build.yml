@@ -1,0 +1,44 @@
+# 编译通用二进制（arm64 + x86_64），连同 run.sh、README.txt 打包成 zip 供下载。
+# 产物在 Run 页面底部的 Artifacts。
+
+name: build-probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'Makefile'
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打印环境
+        run: |
+          sw_vers
+          uname -m
+          clang --version
+
+      - name: 编译通用二进制
+        run: make universal
+
+      - name: 验证架构
+        run: file victim capture
+
+      - name: 打包
+        run: |
+          mkdir -p bundle/macos-window-probe
+          cp victim capture run.sh README.txt bundle/macos-window-probe/
+          cd bundle && zip -r ../macos-window-probe.zip macos-window-probe && cd ..
+          ls -l macos-window-probe.zip
+          unzip -l macos-window-probe.zip
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-window-probe
+          path: macos-window-probe.zip
+          retention-days: 7
